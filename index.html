@@ -279,7 +279,7 @@
     <p class="sub">VocalDrop separa la voz, limpia el instrumental y sincroniza la letra automáticamente — pon una canción, y sal con un vídeo listo para cantar o grabar.</p>
     <div class="cta-row">
       <a class="btn btn-primary" href="#descargar">⬇ Descargar la beta</a>
-      <a class="btn btn-ghost" href="https://allmylinks.com/vocaldropstudio" target="_blank" rel="noopener">Únete a la comunidad</a>
+      <a class="btn btn-ghost" href="https://allmylinks.com/vocaldropstudio" target="_blank" rel="noopener" data-dyn="comunidadUrl">Únete a la comunidad</a>
     </div>
     <div class="wave-strip"><canvas id="wave"></canvas></div>
   </section>
@@ -325,15 +325,16 @@
       <h2>La beta es gratis, sin letra pequeña</h2>
       <p>La beta ya está abierta para todo el mundo: acceso completo (ELITE.EXE) sin coste. Requiere Windows.</p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="https://drive.google.com/file/d/1Dtq3z34DPoRaRRTlwEH7ajPvjKbq47wT/view?usp=drive_link" target="_blank" rel="noopener">⬇ Descargar la beta (Windows)</a>
-        <a class="btn btn-ghost" href="https://allmylinks.com/vocaldropstudio" target="_blank" rel="noopener">Únete a la comunidad</a>
+        <a class="btn btn-primary" id="btn-descargar" href="https://drive.google.com/file/d/1Dtq3z34DPoRaRRTlwEH7ajPvjKbq47wT/view?usp=drive_link" target="_blank" rel="noopener">⬇ Descargar la beta (Windows)</a>
+        <a class="btn btn-ghost" href="https://allmylinks.com/vocaldropstudio" target="_blank" rel="noopener" data-dyn="comunidadUrl">Únete a la comunidad</a>
       </div>
+      <p id="dl-version" style="color:var(--muted);font-size:14px;margin-top:10px;"></p>
     </div>
     <div class="dl-panel" id="donar">
       <h2>🖥️ Ayúdanos a montar servidores de verdad</h2>
       <p>Hoy VocalDrop corre sobre mi propio ordenador. Esta recaudación es para montar servidores reales: cuentas que sincronizan solas entre dispositivos, Comunidad sin depender de que tengas el PC encendido, y licencias con backend real. Cualquier aportación ayuda — nunca es obligatorio.</p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="https://ko-fi.com/s/9978d442fc" target="_blank" rel="noopener" id="btn-donar">💛 Apoyar en Ko-fi</a>
+        <a class="btn btn-primary" href="https://ko-fi.com/s/9978d442fc" target="_blank" rel="noopener" id="btn-donar" data-dyn="koFiUrl">💛 Apoyar en Ko-fi</a>
       </div>
     </div>
   </section>
@@ -345,7 +346,7 @@
     </div>
     <div class="karaoke-grid" id="karaoke-grid"></div>
     <div class="social-row">
-      <a class="social-pill" href="https://allmylinks.com/vocaldropstudio" target="_blank" rel="noopener">🔗 Todos los enlaces</a>
+      <a class="social-pill" href="https://allmylinks.com/vocaldropstudio" target="_blank" rel="noopener" data-dyn="comunidadUrl">🔗 Todos los enlaces</a>
     </div>
   </section>
 </main>
@@ -449,5 +450,41 @@
       }
     }
     draw();
+  })();
+</script>
+
+<script type="module">
+  // Carga el enlace de descarga, versión y notas de la versión desde
+  // Firestore -- así Joan puede cambiarlos desde /admin.html sin tocar
+  // código ni volver a desplegar la web cada vez. Si Firebase no responde
+  // (sin conexión, proyecto no configurado todavía) la página se queda tal
+  // cual con el enlace fijo de más arriba -- nunca se rompe por esto.
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  import { firebaseConfig } from "./firebase-config.js";
+
+  (async () => {
+    try {
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+      const snap = await getDoc(doc(db, "config", "sitio"));
+      if (!snap.exists()) return;
+      const datos = snap.data();
+      const btn = document.getElementById("btn-descargar");
+      if (btn && datos.downloadUrl) btn.href = datos.downloadUrl;
+      const lblVersion = document.getElementById("dl-version");
+      if (lblVersion && datos.version) {
+        lblVersion.textContent = `Versión ${datos.version}${datos.changelog ? " — " + datos.changelog : ""}`;
+      }
+      // Cualquier enlace marcado con data-dyn="campo" (comunidad, Ko-fi...)
+      // se actualiza igual, genérico, sin tener que tocar este script cada
+      // vez que se añade un campo nuevo editable desde /admin.html.
+      document.querySelectorAll("[data-dyn]").forEach((el) => {
+        const campo = el.getAttribute("data-dyn");
+        if (datos[campo]) el.href = datos[campo];
+      });
+    } catch (e) {
+      console.warn("No se pudo cargar la config dinámica de Firebase:", e);
+    }
   })();
 </script>
