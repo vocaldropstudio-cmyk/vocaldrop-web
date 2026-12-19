@@ -329,6 +329,7 @@
         <a class="btn btn-ghost" href="https://allmylinks.com/vocaldropstudio" target="_blank" rel="noopener" data-dyn="comunidadUrl">Únete a la comunidad</a>
       </div>
       <p id="dl-version" style="color:var(--muted);font-size:14px;margin-top:10px;"></p>
+      <p id="dl-contador" style="color:var(--green);font-size:14px;margin-top:4px;font-weight:600;" hidden>🔥 <span id="dl-contador-num">0</span> descargas</p>
     </div>
     <div class="dl-panel" id="donar">
       <h2>🖥️ Ayúdanos a montar servidores de verdad</h2>
@@ -460,13 +461,39 @@
   // (sin conexión, proyecto no configurado todavía) la página se queda tal
   // cual con el enlace fijo de más arriba -- nunca se rompe por esto.
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  import {
+    getFirestore, doc, getDoc, setDoc, increment, onSnapshot,
+  } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
   import { firebaseConfig } from "./firebase-config.js";
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // Contador de descargas en vivo -- pedido 2026-12-19: que se vea subir en
+  // tiempo real para cualquiera que tenga la página abierta, no solo tras
+  // recargar. onSnapshot (no getDoc suelto) es justo para esto. Si Firebase
+  // no responde, el contador simplemente se queda oculto -- nunca rompe la
+  // página ni el botón de descarga en sí.
+  try {
+    onSnapshot(doc(db, "config", "stats"), (snap) => {
+      const n = snap.exists() ? (snap.data().descargas || 0) : 0;
+      document.getElementById("dl-contador-num").textContent = n.toLocaleString("es-ES");
+      document.getElementById("dl-contador").hidden = false;
+    });
+  } catch (e) {
+    console.warn("Contador no disponible:", e);
+  }
+
+  const btnDescargar = document.getElementById("btn-descargar");
+  if (btnDescargar) {
+    btnDescargar.addEventListener("click", () => {
+      setDoc(doc(db, "config", "stats"), { descargas: increment(1) }, { merge: true })
+        .catch((e) => console.warn("No se pudo sumar la descarga:", e));
+    });
+  }
 
   (async () => {
     try {
-      const app = initializeApp(firebaseConfig);
-      const db = getFirestore(app);
       const snap = await getDoc(doc(db, "config", "sitio"));
       if (!snap.exists()) return;
       const datos = snap.data();
