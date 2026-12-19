@@ -5,10 +5,11 @@
 // está pensada para ir en el cliente, la seguridad real vive en las
 // reglas de Firestore (ver firestore.rules), no en ocultar esto.
 export const firebaseConfig = {
-  apiKey: "TU_API_KEY",
-  authDomain: "TU_PROYECTO.firebaseapp.com",
-  projectId: "TU_PROYECTO",
-  storageBucket: "TU_PROYECTO.appspot.com",
-  messagingSenderId: "TU_SENDER_ID",
-  appId: "TU_APP_ID",
+  apiKey: "AIzaSyC7nWs6UMr7SgmWoJOOwDGdCgdbLOqV8dk",
+  authDomain: "vocaldrop-studio.firebaseapp.com",
+  projectId: "vocaldrop-studio",
+  storageBucket: "vocaldrop-studio.firebasestorage.app",
+  messagingSenderId: "926615085664",
+  appId: "1:926615085664:web:6742982454df6789439905",
+  measurementId: "G-Q78BPJS83Z",
 };
